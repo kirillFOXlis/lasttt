@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
-import { Plus, Trash2, Edit3, X, PawPrint, Users, BarChart3, Shield, Ban, Unlock, Send, Mail, UserCog } from 'lucide-react';
+import { Plus, Trash2, Edit3, X, PawPrint, Users, BarChart3, Shield, Ban, Unlock, Send, Mail, UserCog, Lock } from 'lucide-react';
 import type { Pet } from '../lib/types';
 import type { Profile } from '../lib/auth';
 
@@ -275,15 +275,22 @@ export default function AdminPage() {
                   </tr></thead>
                   <tbody>
                     {users.map((u) => (
-                      <tr key={u.id} className={`border-b border-gray-50 transition ${u.blocked ? 'bg-red-50/40' : 'hover:bg-orange-50/30'}`}>
+                      <tr key={u.id} className={`border-b border-gray-50 transition ${u.blocked ? 'bg-red-50/50' : 'hover:bg-orange-50/30'}`}>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-200 to-orange-400 flex items-center justify-center text-white font-bold text-sm">
-                              {(u.full_name || u.email)[0].toUpperCase()}
+                            <div className="relative">
+                              <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm ${u.blocked ? 'bg-gradient-to-br from-red-300 to-red-500' : 'bg-gradient-to-br from-orange-200 to-orange-400'}`}>
+                                {(u.full_name || u.email)[0].toUpperCase()}
+                              </div>
+                              {u.blocked && (
+                                <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-red-600 rounded-full flex items-center justify-center border-2 border-white">
+                                  <Lock className="w-2.5 h-2.5 text-white" />
+                                </div>
+                              )}
                             </div>
                             <div>
-                              <div className="font-semibold text-gray-900">{u.full_name || 'Без имени'}</div>
-                              <div className="text-xs text-gray-400">{u.email}</div>
+                              <div className={`font-semibold ${u.blocked ? 'text-red-700' : 'text-gray-900'}`}>{u.full_name || 'Без имени'}</div>
+                              <div className={`text-xs ${u.blocked ? 'text-red-400' : 'text-gray-400'}`}>{u.email}</div>
                             </div>
                           </div>
                         </td>
@@ -300,32 +307,47 @@ export default function AdminPage() {
                           {new Date(u.created_at).toLocaleDateString('ru-RU')}
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${u.blocked ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
-                            {u.blocked ? 'Заблокирован' : 'Активен'}
-                          </span>
+                          {u.blocked ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                              <Lock className="w-3 h-3" /> Заблокирован
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                              <span className="w-1.5 h-1.5 rounded-full bg-green-500" /> Активен
+                            </span>
+                          )}
                         </td>
                         <td className="px-4 py-3">
-                          <div className="flex items-center justify-end gap-1">
+                          <div className="flex items-center justify-end gap-2">
                             <button onClick={() => openMessage(u)} className="p-2 rounded-lg text-gray-400 hover:text-orange-600 hover:bg-orange-50 transition" title="Написать">
                               <Mail className="w-4 h-4" />
                             </button>
-                            {u.role === 'user' && (
-                              <button onClick={() => changeRole(u.id, 'staff')} className="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition" title="Назначить сотрудником">
-                                <UserCog className="w-4 h-4" />
+                            {u.role === 'user' && !u.blocked && (
+                              <button onClick={() => changeRole(u.id, 'staff')} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 transition" title="Назначить сотрудником">
+                                <UserCog className="w-3.5 h-3.5" /> Сотрудник
                               </button>
                             )}
-                            {u.role === 'staff' && (
-                              <button onClick={() => changeRole(u.id, 'user')} className="p-2 rounded-lg text-blue-400 hover:text-gray-600 hover:bg-gray-50 transition" title="Снять роль сотрудника">
-                                <UserCog className="w-4 h-4" />
+                            {u.role === 'staff' && !u.blocked && (
+                              <button onClick={() => changeRole(u.id, 'user')} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition" title="Снять роль сотрудника">
+                                <UserCog className="w-3.5 h-3.5" /> Снять
                               </button>
                             )}
-                            {u.role !== 'admin' && (
+                            {u.role !== 'admin' && !u.blocked && (
                               <button
-                                onClick={() => toggleBlock(u.id, u.blocked)}
-                                className={`p-2 rounded-lg transition ${u.blocked ? 'text-gray-400 hover:text-green-600 hover:bg-green-50' : 'text-gray-400 hover:text-red-600 hover:bg-red-50'}`}
-                                title={u.blocked ? 'Разблокировать' : 'Заблокировать'}
+                                onClick={() => toggleBlock(u.id, false)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-red-50 text-red-700 hover:bg-red-100 transition"
+                                title="Заблокировать"
                               >
-                                {u.blocked ? <Unlock className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
+                                <Ban className="w-3.5 h-3.5" /> Блок
+                              </button>
+                            )}
+                            {u.role !== 'admin' && u.blocked && (
+                              <button
+                                onClick={() => toggleBlock(u.id, true)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-green-50 text-green-700 hover:bg-green-100 transition"
+                                title="Разблокировать"
+                              >
+                                <Unlock className="w-3.5 h-3.5" /> Разблок
                               </button>
                             )}
                           </div>
