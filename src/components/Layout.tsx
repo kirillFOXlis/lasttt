@@ -1,30 +1,34 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
-import { PawPrint, Menu, X, LogOut, Shield, User, Mail } from 'lucide-react';
+import { PawPrint, Menu, X, LogOut, Shield, User, MessageCircle, UserCog } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 
 export default function Layout() {
   const { user, profile, signOut, loading } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadChats, setUnreadChats] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!user) { setUnreadCount(0); return; }
-    supabase
-      .from('messages')
-      .select('id', { count: 'exact', head: true })
-      .eq('receiver_id', user.id)
-      .eq('read', false)
-      .then(({ count }) => setUnreadCount(count || 0));
-  }, [user]);
+    if (!user) { setUnreadChats(0); return; }
+    const isAdminOrStaff = profile?.role === 'admin' || profile?.role === 'staff';
+    if (isAdminOrStaff) {
+      // Staff/admin: count open chats
+      supabase.from('chats').select('id', { count: 'exact', head: true }).eq('status', 'open').then(({ count }) => setUnreadChats(count || 0));
+    } else {
+      // Regular user: count chats where status != closed (active chats)
+      supabase.from('chats').select('id', { count: 'exact', head: true }).eq('user_id', user.id).neq('status', 'closed').then(({ count }) => setUnreadChats(count || 0));
+    }
+  }, [user, profile]);
 
   const handleSignOut = async () => {
     await signOut();
     navigate('/');
     setMenuOpen(false);
   };
+
+  const isStaffOrAdmin = profile?.role === 'admin' || profile?.role === 'staff';
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -50,6 +54,11 @@ export default function Layout() {
                   <Shield className="w-4 h-4" /> Админ
                 </Link>
               )}
+              {profile?.role === 'staff' && (
+                <Link to="/chats" className="px-4 py-2 rounded-lg text-blue-600 hover:bg-blue-50 transition font-medium flex items-center gap-1">
+                  <UserCog className="w-4 h-4" /> Чаты поддержки
+                </Link>
+              )}
             </nav>
 
             <div className="hidden md:flex items-center gap-3">
@@ -57,17 +66,18 @@ export default function Layout() {
                 <div className="w-8 h-8 rounded-full bg-orange-100 animate-pulse" />
               ) : user ? (
                 <div className="flex items-center gap-3">
-                  <Link to="/messages" className="relative p-2 rounded-lg text-gray-400 hover:text-orange-600 hover:bg-orange-50 transition" title="Сообщения">
-                    <Mail className="w-5 h-5" />
-                    {unreadCount > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 w-4.5 h-4.5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center min-w-[18px] h-[18px]">
-                        {unreadCount}
+                  <Link to="/chats" className="relative p-2 rounded-lg text-gray-400 hover:text-orange-600 hover:bg-orange-50 transition" title="Чаты">
+                    <MessageCircle className="w-5 h-5" />
+                    {unreadChats > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center min-w-[18px] h-[18px]">
+                        {unreadChats}
                       </span>
                     )}
                   </Link>
                   <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-50 border border-orange-200">
                     <User className="w-4 h-4 text-orange-500" />
                     <span className="text-sm font-medium text-orange-800">{profile?.full_name || profile?.email}</span>
+                    {profile?.role === 'staff' && <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-medium">Сотрудник</span>}
                   </div>
                   <button onClick={handleSignOut} className="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition" title="Выйти">
                     <LogOut className="w-5 h-5" />
@@ -99,14 +109,22 @@ export default function Layout() {
                   <Shield className="w-4 h-4" /> Админ-панель
                 </Link>
               )}
+              {profile?.role === 'staff' && (
+                <Link to="/chats" onClick={() => setMenuOpen(false)} className="px-4 py-3 rounded-lg text-blue-600 hover:bg-blue-50 font-medium flex items-center gap-2">
+                  <UserCog className="w-4 h-4" /> Чаты поддержки
+                </Link>
+              )}
               <div className="border-t border-orange-100 mt-2 pt-2">
                 {user ? (
                   <>
-                    <Link to="/messages" onClick={() => setMenuOpen(false)} className="px-4 py-3 rounded-lg text-gray-600 hover:bg-orange-50 font-medium flex items-center gap-2">
-                      <Mail className="w-4 h-4" /> Сообщения
-                      {unreadCount > 0 && <span className="ml-auto bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">{unreadCount}</span>}
+                    <Link to="/chats" onClick={() => setMenuOpen(false)} className="px-4 py-3 rounded-lg text-gray-600 hover:bg-orange-50 font-medium flex items-center gap-2">
+                      <MessageCircle className="w-4 h-4" /> Чаты
+                      {unreadChats > 0 && <span className="ml-auto bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">{unreadChats}</span>}
                     </Link>
-                    <div className="px-4 py-2 text-sm text-gray-500">{profile?.full_name || profile?.email}</div>
+                    <div className="px-4 py-2 text-sm text-gray-500 flex items-center gap-2">
+                      {profile?.full_name || profile?.email}
+                      {profile?.role === 'staff' && <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-medium">Сотрудник</span>}
+                    </div>
                     <button onClick={handleSignOut} className="w-full text-left px-4 py-3 rounded-lg text-red-500 hover:bg-red-50 font-medium flex items-center gap-2">
                       <LogOut className="w-4 h-4" /> Выйти
                     </button>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
-import { Plus, Trash2, Edit3, X, PawPrint, Users, BarChart3, Shield, Ban, Unlock, Send, Mail } from 'lucide-react';
+import { Plus, Trash2, Edit3, X, PawPrint, Users, BarChart3, Shield, Ban, Unlock, Send, Mail, UserCog } from 'lucide-react';
 import type { Pet } from '../lib/types';
 import type { Profile } from '../lib/auth';
 
@@ -116,6 +116,11 @@ export default function AdminPage() {
     if (!confirm('Удалить этого питомца?')) return;
     await supabase.from('pets').delete().eq('id', id);
     fetchPets();
+  }
+
+  async function changeRole(userId: string, newRole: 'user' | 'staff') {
+    await supabase.from('profiles').update({ role: newRole }).eq('id', userId);
+    fetchUsers();
   }
 
   async function toggleBlock(userId: string, currentlyBlocked: boolean) {
@@ -283,9 +288,11 @@ export default function AdminPage() {
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${u.role === 'admin' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>
+                          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${u.role === 'admin' ? 'bg-orange-100 text-orange-700' : u.role === 'staff' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>
                             {u.role === 'admin' ? (
                               <span className="inline-flex items-center gap-1"><Shield className="w-3 h-3" /> Админ</span>
+                            ) : u.role === 'staff' ? (
+                              <span className="inline-flex items-center gap-1"><UserCog className="w-3 h-3" /> Сотрудник</span>
                             ) : 'Пользователь'}
                           </span>
                         </td>
@@ -302,6 +309,16 @@ export default function AdminPage() {
                             <button onClick={() => openMessage(u)} className="p-2 rounded-lg text-gray-400 hover:text-orange-600 hover:bg-orange-50 transition" title="Написать">
                               <Mail className="w-4 h-4" />
                             </button>
+                            {u.role === 'user' && (
+                              <button onClick={() => changeRole(u.id, 'staff')} className="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition" title="Назначить сотрудником">
+                                <UserCog className="w-4 h-4" />
+                              </button>
+                            )}
+                            {u.role === 'staff' && (
+                              <button onClick={() => changeRole(u.id, 'user')} className="p-2 rounded-lg text-blue-400 hover:text-gray-600 hover:bg-gray-50 transition" title="Снять роль сотрудника">
+                                <UserCog className="w-4 h-4" />
+                              </button>
+                            )}
                             {u.role !== 'admin' && (
                               <button
                                 onClick={() => toggleBlock(u.id, u.blocked)}
@@ -344,11 +361,16 @@ export default function AdminPage() {
           </div>
           <div>
             <h3 className="text-lg font-bold text-gray-900 mb-4">Пользователи</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm">
                 <div className="w-3 h-3 rounded-full bg-blue-500 mb-3" />
                 <div className="text-3xl font-bold text-gray-900">{users.filter(u => u.role === 'user').length}</div>
-                <div className="text-sm text-gray-500 mt-1">Обычных пользователей</div>
+                <div className="text-sm text-gray-500 mt-1">Пользователей</div>
+              </div>
+              <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm">
+                <div className="w-3 h-3 rounded-full bg-blue-400 mb-3" />
+                <div className="text-3xl font-bold text-gray-900">{users.filter(u => u.role === 'staff').length}</div>
+                <div className="text-sm text-gray-500 mt-1">Сотрудников</div>
               </div>
               <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm">
                 <div className="w-3 h-3 rounded-full bg-red-500 mb-3" />

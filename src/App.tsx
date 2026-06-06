@@ -10,7 +10,8 @@ import RegisterPage from './pages/RegisterPage';
 import AdminPage from './pages/AdminPage';
 import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
-import MessagesPage from './pages/MessagesPage';
+import ChatsPage from './pages/ChatsPage';
+import JoinPage from './pages/JoinPage';
 
 export default function App() {
   return (
@@ -23,10 +24,11 @@ export default function App() {
             <Route path="/pets/:id" element={<PetDetailPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/join" element={<ProtectedRoute><JoinPage /></ProtectedRoute>} />
             <Route path="/admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
-            <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
+            <Route path="/chats" element={<ProtectedRoute><ChatsPage /></ProtectedRoute>} />
           </Route>
         </Routes>
       </BrowserRouter>

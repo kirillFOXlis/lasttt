@@ -1,11 +1,14 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../lib/auth';
 import { Search, Heart, Shield, ArrowRight, PawPrint } from 'lucide-react';
 import PetCard from '../components/PetCard';
 import type { Pet } from '../lib/types';
 
 export default function HomePage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [featured, setFeatured] = useState<Pet[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -56,7 +59,7 @@ export default function HomePage() {
                   Найти питомца
                 </Link>
                 <Link
-                  to="/register"
+                  to={user ? "/join" : "/login"}
                   className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl border-2 border-orange-200 text-orange-600 font-semibold hover:bg-orange-50 hover:border-orange-300 transition-all"
                 >
                   Присоединиться
@@ -175,7 +178,7 @@ export default function HomePage() {
           <h2 className="text-3xl font-extrabold text-white">Готов найти нового друга?</h2>
           <p className="mt-3 text-orange-100 max-w-lg mx-auto">Регистрируйся и начни искать питомца, который станет частью твоей семьи.</p>
           <Link
-            to="/register"
+            to={user ? "/join" : "/register"}
             className="inline-block mt-8 px-8 py-3.5 rounded-xl bg-white text-orange-600 font-bold shadow-lg hover:shadow-xl hover:bg-orange-50 transition-all"
           >
             Начать сейчас
